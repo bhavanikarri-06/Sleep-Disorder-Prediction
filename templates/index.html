@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleep Disorder Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #080c14;
+      --surface: #0d1424;
+      --surface2:#111b2e;
+      --border:  rgba(130,160,220,0.14);
+      --text:    #d4ddf0;
+      --muted:   #6272a0;
+      --dim:     #3a4a72;
+      --accent:  #7eb8f7;
+      --ag:      rgba(126,184,247,0.22);
+      --accent2: #a78bfa;
+      --good:    #4ade80;
+      --warn:    #f59e0b;
+      --danger:  #f87171;
+      --fd:      'Cormorant Garamond', serif;
+      --fm:      'DM Mono', monospace;
+      --r:       12px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(100,130,255,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 90% 80%,  rgba(167,139,250,0.07) 0%, transparent 60%);
+      color: var(--text);
+      font-family: var(--fm);
+      font-size: 14px; font-weight: 300; min-height: 100vh; line-height: 1.7;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.65;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    }
+    .wrapper { position:relative; z-index:1; max-width:740px; margin:0 auto; padding:48px 24px 80px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .hdr { text-align:center; margin-bottom:50px; animation:fadeDown .7s ease both; }
+    .hdr .ey { font-size:10px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent); opacity:.75; margin-bottom:10px; }
+    .hdr h1 { font-family:var(--fd); font-size:clamp(2rem,6vw,3.4rem); font-weight:300; font-style:italic; color:#e8eeff; line-height:1.15; margin-bottom:14px; }
+    .hdr h1 span { color:var(--accent); font-style:normal; font-weight:600; }
+    .hdr p { font-size:12px; color:var(--muted); letter-spacing:.07em; max-width:400px; margin:0 auto; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:40px; position:relative; overflow:hidden; animation:fadeUp .6s ease both; }
+    .card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.45; }
+    .slbl { font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); margin-bottom:26px; display:flex; align-items:center; gap:12px; }
+    .slbl::after { content:''; flex:1; height:1px; background:var(--border); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:22px 28px; }
+    @media(max-width:520px){ .grid{grid-template-columns:1fr} .card{padding:22px 16px} }
+    .f { display:flex; flex-direction:column; gap:8px; }
+    .fw { grid-column:1/-1; }
+    .f label { font-size:9px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+    .f label .u { font-size:8px; color:var(--dim); margin-left:4px; text-transform:none; letter-spacing:.04em; }
+    .f input[type=number] {
+      background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+      color:var(--text); font-family:var(--fm); font-size:15px; font-weight:400;
+      padding:11px 14px; width:100%; outline:none;
+      transition:border-color .25s, box-shadow .25s;
+    }
+    .f input[type=number]:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--ag); }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+    input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+    .gtog { display:grid; grid-template-columns:1fr 1fr; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+    .gtog input { display:none; }
+    .gtog label { cursor:pointer; text-align:center; padding:10px 6px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); background:var(--surface2); transition:all .25s; user-select:none; }
+    .gtog input:checked + label { background:var(--accent); color:var(--bg); }
+    .atog { display:grid; grid-template-columns:1fr 1fr 1fr; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+    .atog input { display:none; }
+    .atog label { cursor:pointer; text-align:center; padding:12px 4px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); background:var(--surface2); transition:all .25s; user-select:none; border-right:1px solid var(--border); line-height:1.5; }
+    .atog label:last-child { border-right:none; }
+    .atog input:checked + label { background:var(--accent2); color:var(--bg); }
+    .cslider-wrap { display:flex; flex-direction:column; gap:10px; }
+    .cslider-info  { display:flex; align-items:center; justify-content:space-between; }
+    .cslider-left  { display:flex; align-items:center; gap:12px; }
+    .cslider-emoji { font-size:26px; line-height:1; display:inline-block; transition:transform .18s ease; }
+    .cslider-val   { font-family:var(--fd); font-size:28px; font-weight:300; color:var(--accent); line-height:1; }
+    .cslider-val.q { color:var(--accent2); }
+    .cslider-unit  { font-size:10px; color:var(--dim); }
+    .cslider-track-wrap { position:relative; height:20px; display:flex; align-items:center; }
+    .cslider-track { position:absolute; left:0; right:0; height:5px; background:var(--surface2); border-radius:5px; overflow:hidden; }
+    .cslider-fill { height:100%; border-radius:5px; width:0%; pointer-events:none; transition:width .05s linear; }
+    .cslider-fill.blue   { background:linear-gradient(90deg,#4a90f7,var(--accent)); }
+    .cslider-fill.purple { background:linear-gradient(90deg,#8b5cf6,var(--accent2)); }
+    .cslider-track-wrap input[type=range] {
+      position:absolute; left:0; right:0; width:100%; margin:0; padding:0;
+      height:20px; -webkit-appearance:none; appearance:none;
+      background:transparent; outline:none; cursor:pointer; z-index:2;
+    }
+    .cslider-track-wrap input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+      background:var(--accent); box-shadow:0 0 10px rgba(126,184,247,.55);
+      cursor:grab; transition:transform .15s;
+    }
+    .cslider-track-wrap input[type=range].q::-webkit-slider-thumb {
+      background:var(--accent2); box-shadow:0 0 10px rgba(167,139,250,.55);
+    }
+    .cslider-track-wrap input[type=range]::-webkit-slider-thumb:active { transform:scale(1.35); cursor:grabbing; }
+    .cslider-track-wrap input[type=range]::-moz-range-thumb {
+      width:20px; height:20px; border-radius:50%; border:none;
+      background:var(--accent); box-shadow:0 0 10px rgba(126,184,247,.55); cursor:grab;
+    }
+    .cslider-track-wrap input[type=range].q::-moz-range-thumb { background:var(--accent2); }
+    .cslider-ticks { display:flex; justify-content:space-between; font-size:9px; color:var(--dim); padding:0 2px; }
+    .err { background:rgba(248,113,113,.09); border:1px solid rgba(248,113,113,.3); border-radius:8px; padding:12px 16px; color:var(--danger); font-size:12px; margin-bottom:22px; display:none; }
+    .btn-s { display:block; width:100%; margin-top:34px; padding:15px; background:transparent; border:1px solid var(--accent); border-radius:10px; color:var(--accent); font-family:var(--fm); font-size:11px; letter-spacing:.28em; text-transform:uppercase; cursor:pointer; position:relative; overflow:hidden; transition:all .28s; }
+    .btn-s::before { content:''; position:absolute; inset:0; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform .34s cubic-bezier(.4,0,.2,1); z-index:0; }
+    .btn-s span { position:relative; z-index:1; }
+    .btn-s:hover { color:var(--bg); box-shadow:0 0 26px var(--ag); }
+    .btn-s:hover::before { transform:scaleX(1); }
+    .btn-s:active { transform:scale(.98); }
+    .rhero { text-align:center; padding:44px 24px 36px; }
+    .ricon { font-size:60px; line-height:1; margin-bottom:18px; display:block; filter:drop-shadow(0 0 22px currentColor); animation:pulseI 3s ease-in-out infinite; }
+    .rlbl  { font-family:var(--fd); font-size:clamp(2rem,7vw,3.8rem); font-weight:300; font-style:italic; line-height:1.1; margin-bottom:10px; }
+    .rhline{ font-size:12px; color:var(--muted); letter-spacing:.08em; max-width:360px; margin:0 auto 26px; }
+    .cbadge{ display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(130,160,220,.28); border-radius:100px; padding:7px 20px; font-size:11px; letter-spacing:.18em; text-transform:uppercase; }
+    .cbadge strong { font-weight:400; font-size:16px; }
+    .psec { margin:32px 0; }
+    .prow { display:grid; grid-template-columns:110px 1fr 50px; align-items:center; gap:12px; margin-bottom:15px; }
+    .pname{ font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); text-align:right; }
+    .ptrk { height:6px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+    .pfill{ height:100%; border-radius:4px; width:0; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+    .pfill.g { background:linear-gradient(90deg,#22c55e,#4ade80); }
+    .pfill.w { background:linear-gradient(90deg,#d97706,#f59e0b); }
+    .pfill.d { background:linear-gradient(90deg,#dc2626,#f87171); }
+    .ppct { font-size:11px; color:var(--muted); }
+    .advsec { border-top:1px solid var(--border); padding-top:26px; margin-top:4px; }
+    .advl   { list-style:none; display:flex; flex-direction:column; gap:11px; }
+    .advl li{ display:flex; align-items:flex-start; gap:12px; font-size:13px; line-height:1.65; animation:fadeUp .5s ease both; }
+    .advl li::before { content:'—'; color:var(--accent); flex-shrink:0; font-size:14px; }
+    .advl li:nth-child(1){animation-delay:.05s} .advl li:nth-child(2){animation-delay:.12s}
+    .advl li:nth-child(3){animation-delay:.19s} .advl li:nth-child(4){animation-delay:.26s}
+    .sgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; margin-bottom:30px; }
+    .sitem { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:11px; }
+    .sk    { color:var(--dim); letter-spacing:.1em; text-transform:uppercase; font-size:9px; }
+    .sv    { color:var(--text); font-weight:400; }
+    .btn-b { display:block; width:100%; margin-top:30px; padding:13px; background:transparent; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-family:var(--fm); font-size:11px; letter-spacing:.22em; text-transform:uppercase; cursor:pointer; transition:all .25s; }
+    .btn-b:hover { border-color:var(--accent); color:var(--accent); }
+    .disc { text-align:center; font-size:10px; color:var(--dim); margin-top:46px; letter-spacing:.06em; line-height:1.9; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(14px)}  to{opacity:1;transform:translateY(0)} }
+    @keyframes pulseI   { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.8;transform:scale(1.06)} }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- FORM PAGE -->
+<div class="page active" id="pg-form">
+  <div class="hdr">
+    <p class="ey">Academic Research · ML Sleep Analysis</p>
+    <h1>Sleep <span>Disorder</span><br>Predictor</h1>
+    <p>Enter your sleep metrics. The model will analyse your profile for potential sleep disorders.</p>
+  </div>
+  <div class="err" id="err-box"></div>
+  <div class="card">
+    <p class="slbl">§1 &nbsp; Demographics</p>
+    <div class="grid">
+      <div class="f">
+        <label for="age">Age <span class="u">18 – 75 yrs</span></label>
+        <input type="number" id="age" placeholder="e.g. 28" min="18" max="75" />
+      </div>
+      <div class="f">
+        <label for="weight">Weight <span class="u">45 – 130 kg</span></label>
+        <input type="number" id="weight" placeholder="e.g. 72" min="45" max="130" />
+      </div>
+      <div class="f">
+        <label>Gender</label>
+        <div class="gtog">
+          <input type="radio" name="gender" id="gf" value="0" checked />
+          <label for="gf">♀ &nbsp;Female</label>
+          <input type="radio" name="gender" id="gm" value="1" />
+          <label for="gm">♂ &nbsp;Male</label>
+        </div>
+      </div>
+    </div>
+
+    <br>
+    <p class="slbl">§2 &nbsp; Sleep Metrics</p>
+    <div class="grid">
+      <div class="f fw">
+        <label>Sleep Duration <span class="u">0 – 12 hrs</span></label>
+        <div class="cslider-wrap">
+          <div class="cslider-info">
+            <div class="cslider-left">
+              <span class="cslider-emoji" id="dur-em">😴</span>
+              <span class="cslider-val" id="dur-v">6</span>
+            </div>
+            <span class="cslider-unit">hrs</span>
+          </div>
+          <div class="cslider-track-wrap">
+            <div class="cslider-track">
+              <div class="cslider-fill blue" id="dur-fill"></div>
+            </div>
+            <input type="range" id="sl-dur" min="0" max="12" step="1" value="6"
+              oninput="updateSlider('sl-dur','dur-v','dur-em','dur-fill',durEmojis)" />
+          </div>
+          <div class="cslider-ticks"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span></div>
+        </div>
+      </div>
+      <div class="f fw">
+        <label>Sleep Quality <span class="u">1 – 10</span></label>
+        <div class="cslider-wrap">
+          <div class="cslider-info">
+            <div class="cslider-left">
+              <span class="cslider-emoji" id="sq-em">😐</span>
+              <span class="cslider-val q" id="sq-v">5</span>
+            </div>
+            <span class="cslider-unit">/ 10</span>
+          </div>
+          <div class="cslider-track-wrap">
+            <div class="cslider-track">
+              <div class="cslider-fill purple" id="sq-fill"></div>
+            </div>
+            <input type="range" id="sl-sq" class="q" min="1" max="10" step="1" value="5"
+              oninput="updateSlider('sl-sq','sq-v','sq-em','sq-fill',sqEmojis)" />
+          </div>
+          <div class="cslider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>10</span></div>
+        </div>
+      </div>
+    </div>
+
+    <br>
+    <p class="slbl">§3 &nbsp; Lifestyle Factors</p>
+    <div class="grid">
+      <div class="f fw">
+        <label>Stress Level <span class="u">1 – 10</span></label>
+        <div class="cslider-wrap">
+          <div class="cslider-info">
+            <div class="cslider-left">
+              <span class="cslider-emoji" id="st-em">😌</span>
+              <span class="cslider-val" id="st-v">3</span>
+            </div>
+            <span class="cslider-unit">/ 10</span>
+          </div>
+          <div class="cslider-track-wrap">
+            <div class="cslider-track">
+              <div class="cslider-fill blue" id="st-fill"></div>
+            </div>
+            <input type="range" id="sl-st" min="1" max="10" step="1" value="3"
+              oninput="updateSlider('sl-st','st-v','st-em','st-fill',stEmojis)" />
+          </div>
+          <div class="cslider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>10</span></div>
+        </div>
+      </div>
+      <div class="f">
+        <label for="scr">Screen Time Before Bed <span class="u">0 – 12 hrs</span></label>
+        <input type="number" id="scr" placeholder="hrs / day" min="0" max="12" />
+      </div>
+      <div class="f">
+        <label for="caf">Caffeine Intake <span class="u">0 – 10 cups</span></label>
+        <input type="number" id="caf" placeholder="cups / day" min="0" max="10" />
+      </div>
+      <div class="f fw">
+        <label for="wkl">Working Hours / Mental Workload <span class="u">1 – 16 hrs</span></label>
+        <input type="number" id="wkl" placeholder="e.g. 8" min="1" max="16" />
+      </div>
+      <div class="f fw">
+        <label>Physical Activity Level</label>
+        <div class="atog">
+          <input type="radio" name="act" id="a2" value="2" />
+          <label for="a2">🏃 Active</label>
+          <input type="radio" name="act" id="a1" value="1" checked />
+          <label for="a1">🚶 Moderate</label>
+          <input type="radio" name="act" id="a0" value="0" />
+          <label for="a0">🛋 Sedentary</label>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-s" onclick="run()"><span>Analyse Sleep Profile &nbsp;→</span></button>
+  </div>
+  <p class="disc">For academic research purposes only.<br>Not a substitute for professional medical advice.</p>
+</div>
+
+
+<!-- RESULT PAGE -->
+<div class="page" id="pg-res">
+  <div class="hdr">
+    <p class="ey">Analysis Complete</p>
+    <h1>Sleep <span>Analysis</span><br>Report</h1>
+  </div>
+  <div class="card">
+    <div class="rhero">
+      <span class="ricon" id="r-icon">✦</span>
+      <h2 class="rlbl" id="r-lbl">—</h2>
+      <p class="rhline" id="r-hl">—</p>
+      <div class="cbadge">Model confidence &nbsp;·&nbsp; <strong id="r-conf">—</strong></div>
+    </div>
+
+    <div class="slbl" style="margin-top:32px;">Probability Breakdown</div>
+    <div class="psec">
+      <div class="prow">
+        <span class="pname">No Disorder</span>
+        <div class="ptrk"><div class="pfill g" id="bg"></div></div>
+        <span class="ppct" id="p-nd">0%</span>
+      </div>
+      <div class="prow">
+        <span class="pname">Insomnia</span>
+        <div class="ptrk"><div class="pfill w" id="bw"></div></div>
+        <span class="ppct" id="p-in">0%</span>
+      </div>
+      <div class="prow">
+        <span class="pname">Sleep Apnea</span>
+        <div class="ptrk"><div class="pfill d" id="bd"></div></div>
+        <span class="ppct" id="p-sa">0%</span>
+      </div>
+    </div>
+
+    <div class="slbl">Input Summary</div>
+    <div class="sgrid">
+      <div class="sitem"><span class="sk">Age</span>            <span class="sv" id="s-age">—</span></div>
+      <div class="sitem"><span class="sk">Weight</span>         <span class="sv" id="s-weight">—</span></div>
+      <div class="sitem"><span class="sk">Sleep Duration</span> <span class="sv" id="s-dur">—</span></div>
+      <div class="sitem"><span class="sk">Sleep Quality</span>  <span class="sv" id="s-quality">—</span></div>
+      <div class="sitem"><span class="sk">Stress Level</span>   <span class="sv" id="s-stress">—</span></div>
+      <div class="sitem"><span class="sk">Caffeine</span>       <span class="sv" id="s-caffeine">—</span></div>
+    </div>
+
+    <div class="advsec">
+      <div class="slbl">Recommendations</div>
+      <ul class="advl" id="adv-list"></ul>
+    </div>
+
+    <button class="btn-b" onclick="goBack()">← Analyse Again</button>
+  </div>
+  <p class="disc">For academic research purposes only.<br>Not a substitute for professional medical advice.</p>
+</div>
+
+</div><!-- /wrapper -->
+
+<script>
+
+  /* ── Emoji Maps ── */
+  var durEmojis = { 0:'😵', 1:'😵', 2:'😫', 3:'😫', 4:'😟', 5:'😟', 6:'😴', 7:'😴', 8:'😊', 9:'😊', 10:'🌟', 11:'🌟', 12:'🌟' };
+  var sqEmojis  = { 1:'😞', 2:'😞', 3:'😟', 4:'😟', 5:'😐', 6:'😐', 7:'🙂', 8:'🙂', 9:'😄', 10:'😄' };
+  var stEmojis  = { 1:'😌', 2:'😌', 3:'😌', 4:'🙂', 5:'😐', 6:'😐', 7:'😟', 8:'😟', 9:'😰', 10:'😰' };
+
+  /* ── Slider Update ── */
+  function updateSlider(inputId, valId, emojiId, fillId, emojiMap) {
+    var input = document.getElementById(inputId);
+    var val   = parseFloat(input.value);
+    var min   = parseFloat(input.min);
+    var max   = parseFloat(input.max);
+    var pct   = ((val - min) / (max - min)) * 100;
+
+    document.getElementById(valId).textContent  = val;
+    document.getElementById(fillId).style.width = pct + '%';
+
+    var key = Math.round(val);
+    if (emojiMap[key]) {
+      document.getElementById(emojiId).textContent = emojiMap[key];
+    }
+  }
+
+  /* ── Init sliders on page load ── */
+  window.addEventListener('load', function() {
+    updateSlider('sl-dur', 'dur-v', 'dur-em', 'dur-fill', durEmojis);
+    updateSlider('sl-sq',  'sq-v',  'sq-em',  'sq-fill',  sqEmojis);
+    updateSlider('sl-st',  'st-v',  'st-em',  'st-fill',  stEmojis);
+  });
+
+  /* ── Predict ── */
+  async function run() {
+    var age      = document.getElementById('age').value.trim();
+    var weight   = document.getElementById('weight').value.trim();
+    var gender   = document.querySelector('input[name="gender"]:checked').value;
+    var sleep_dur= document.getElementById('sl-dur').value;
+    var sleep_q  = document.getElementById('sl-sq').value;
+    var stress   = document.getElementById('sl-st').value;
+    var screen   =document.getElementById('scr').value.trim();
+    var caffeine =document.getElementById('caf').value.trim();
+    var workload =document.getElementById('wkl').value.trim();
+    var activity = document.querySelector('input[name="act"]:checked').value;
+    var eb       = document.getElementById('err-box');
+
+     if(age < 18 || age > 75){
+        alert("Age must be between 18 to 75");
+        return;
+    }
+    if(weight< 45|| weight > 130){
+        alert("weight must be between 45 to 130");
+        return;
+    }
+    if(screen< 0 || screen > 12){
+        alert("screentime must be between 0 to 12");
+        return;
+    }
+    if(caffeine < 0 || caffeine > 10){
+        alert("caffeineintake must be between 0 to 10");
+        return;
+    }
+    if(workload < 1 || workload > 12){
+        alert("Working hours must be between 0 to 12");
+        return;
+    
+    }
+    
+   if (isNaN(age) || isNaN(weight) || isNaN(screen) || isNaN(caffeine) || isNaN(workload)) {
+  alert("❌ Please fill all fields correctly");
+  return;
+   }
+    eb.style.display = 'none';
+
+    try {
+      var res = await fetch('/predict', {
+        method : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body   : JSON.stringify({ age, gender, weight, sleep_dur, sleep_q, activity, screen, caffeine, workload, stress })
+      });
+      var data = await res.json();
+      if (data.error) {
+        eb.textContent  = 'Error: ' + data.error;
+        eb.style.display = 'block';
+        return;
+      }
+      showResult(data);
+    } catch(err) {
+      eb.textContent  = '⚠  Could not connect to server. Make sure app.py is running.';
+      eb.style.display = 'block';
+    }
+  }
+
+  /* ── Show Result ── */
+  function showResult(data) {
+    var pred = data.prediction;
+    var conf = data.confidence;
+    var prob = data.probabilities;
+
+    var iconMap = { 'Insomnia':'🌙', 'Sleep Apnea':'😮‍💨', 'No Disorder':'✅' };
+    var hlMap   = {
+      'Insomnia'    : 'Difficulty falling or staying asleep detected.',
+      'Sleep Apnea' : 'Interrupted breathing during sleep detected.',
+      'No Disorder' : 'No significant sleep disorder detected.'
+    };
+    var advMap = {
+      'Insomnia'   : ['Maintain a fixed sleep and wake up in time every day, even on weekends.',
+                      'Avoid screens and bright light at least 1 hour before bed.',
+                      'Limit caffeine intake after 2 PM.',
+                      'Try relaxation techniques such as deep breathing or meditation.'],
+      'Sleep Apnea': ['Consult a doctor for a formal sleep study (polysomnography).',
+                      'Maintain a healthy weight to reduce air obstruction.',
+                      'Avoid alcohol and sedatives before sleeping.',
+                      'Try sleeping on your side instead of your back.'],
+      'No Disorder': ['Keep up your current healthy sleep routine.',
+                      'Continue regular physical activity to maintain sleep quality.',
+                      'Stay consistent with your sleep schedule.',
+                      'Monitor caffeine and screen time to sustain good sleep health.']
+    };
+
+    document.getElementById('r-icon').textContent = iconMap[pred] || '✦';
+    document.getElementById('r-lbl').textContent  = pred;
+    document.getElementById('r-hl').textContent   = hlMap[pred] || '';
+    document.getElementById('r-conf').textContent = conf + '%';
+
+    /* Reset bars then animate */
+    document.getElementById('bg').style.width = '0%';
+    document.getElementById('bw').style.width = '0%';
+    document.getElementById('bd').style.width = '0%';
+    document.getElementById('p-nd').textContent = '0%';
+    document.getElementById('p-in').textContent = '0%';
+    document.getElementById('p-sa').textContent = '0%';
+
+    setTimeout(function() {
+      var nd  = prob['No Disorder'] || 0;
+      var ins = prob['Insomnia']    || 0;
+      var sa  = prob['Sleep Apnea'] || 0;
+      document.getElementById('bg').style.width   = nd  + '%';
+      document.getElementById('bw').style.width   = ins + '%';
+      document.getElementById('bd').style.width   = sa  + '%';
+      document.getElementById('p-nd').textContent = nd  + '%';
+      document.getElementById('p-in').textContent = ins + '%';
+      document.getElementById('p-sa').textContent = sa  + '%';
+    }, 400);
+
+    /* Summary */
+    document.getElementById('s-age').textContent      = document.getElementById('age').value     + ' yrs';
+    document.getElementById('s-weight').textContent   = document.getElementById('weight').value  + ' kg';
+    document.getElementById('s-dur').textContent      = document.getElementById('sl-dur').value  + ' hrs';
+    document.getElementById('s-quality').textContent  = document.getElementById('sl-sq').value   + ' / 10';
+    document.getElementById('s-stress').textContent   = document.getElementById('sl-st').value   + ' / 10';
+    document.getElementById('s-caffeine').textContent = document.getElementById('caf').value     + ' cups';
+
+    /* Recommendations */
+    var list = document.getElementById('adv-list');
+    list.innerHTML = '';
+    (advMap[pred] || []).forEach(function(tip) {
+      var li = document.createElement('li');
+      li.textContent = tip;
+      list.appendChild(li);
+    });
+
+    /* Switch page */
+    document.getElementById('pg-form').classList.remove('active');
+    document.getElementById('pg-res').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── Back Button ── */
+  function goBack() {
+    document.getElementById('pg-res').classList.remove('active');
+    document.getElementById('pg-form').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+</script>
+</body>
+</html>
